@@ -1,158 +1,34 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  Anchor, Wind, Waves, Thermometer, Navigation, 
-  Plus, Download, Activity, Moon, Sun, Table, TrendingUp 
-} from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+name: Deploy static content to Pages
 
-export default function App() {
-  const [nightMode, setNightMode] = useState(true);
-  const [logs, setLogs] = useState([
-    { id: 1, tid: '4t 12m', fangstTonn: 6.1, art: 'Torsk', dybde: '315m', fart: '4.1kn', dato: '18. Mar' },
-    { id: 2, tid: '3t 30m', fangstTonn: 4.2, art: 'Sei', dybde: '280m', fart: '3.9kn', dato: '18. Mar' },
-    { id: 3, tid: '4t 45m', fangstTonn: 5.8, art: 'Torsk', dybde: '310m', fart: '4.3kn', dato: '17. Mar' },
-  ]);
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
 
-  // Farger basert på modus
-  const theme = nightMode ? {
-    bg: 'bg-[#020408]',
-    panel: 'bg-[#0a0f1a] border-blue-900/30',
-    text: 'text-slate-400',
-    header: 'text-blue-100',
-    accent: 'text-cyan-400',
-    btn: 'bg-blue-900/40 text-blue-100 border-blue-500/30 hover:bg-blue-800',
-    chart: '#1e3a8a'
-  } : {
-    bg: 'bg-slate-50',
-    panel: 'bg-white border-slate-200',
-    text: 'text-slate-600',
-    header: 'text-slate-900',
-    accent: 'text-blue-600',
-    btn: 'bg-blue-600 text-white border-transparent hover:bg-blue-700',
-    chart: '#3b82f6'
-  };
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
-  const chartData = useMemo(() => {
-    return [...logs].reverse().map((l, i) => ({ name: `Haul ${i+1}`, tonn: l.fangstTonn }));
-  }, [logs]);
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
 
-  return (
-    <div className={`min-h-screen ${theme.bg} ${theme.text} p-4 md:p-8 transition-all duration-700`}>
-      <div className="max-w-6xl mx-auto space-y-6">
-        
-        {/* TOP NAV */}
-        <header className={`${theme.panel} p-6 rounded-3xl border flex justify-between items-center shadow-xl`}>
-          <div className="flex items-center gap-4">
-            <div className={`w-12 h-12 ${nightMode ? 'bg-blue-900/50' : 'bg-blue-600'} rounded-2xl flex items-center justify-center text-white shadow-lg`}>
-              <Anchor size={24} />
-            </div>
-            <div>
-              <h1 className={`text-2xl font-black italic tracking-tighter uppercase ${theme.header}`}>EH 666 Control</h1>
-              <div className="flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full animate-pulse ${nightMode ? 'bg-red-500' : 'bg-green-500'}`}></span>
-                <span className="text-[10px] font-bold tracking-widest uppercase">System Operativt</span>
-              </div>
-            </div>
-          </div>
-
-          <button 
-            onClick={() => setNightMode(!nightMode)}
-            className={`p-3 rounded-xl border transition-all ${theme.panel} hover:scale-110`}
-          >
-            {nightMode ? <Sun className="text-amber-400" size={20} /> : <Moon className="text-slate-600" size={20} />}
-          </button>
-        </header>
-
-        {/* WEATHER WIDGETS */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: 'Vind', val: '12 m/s NV', icon: Wind, color: 'text-cyan-400' },
-            { label: 'Bølger', val: '2.8m Hs', icon: Waves, color: 'text-blue-400' },
-            { label: 'Sjøtemp', val: '5.8°C', icon: Thermometer, color: 'text-amber-500' },
-            { label: 'Posisjon', val: 'Herøy', icon: Navigation, color: 'text-indigo-400' },
-          ].map((w, i) => (
-            <div key={i} className={`${theme.panel} p-4 rounded-2xl border flex items-center gap-4`}>
-              <w.icon size={20} className={w.color} />
-              <div>
-                <p className="text-[10px] font-bold uppercase opacity-50">{w.label}</p>
-                <p className={`font-bold ${theme.header}`}>{w.val}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* MAIN GRID */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Chart */}
-          <div className={`${theme.panel} lg:col-span-2 p-6 rounded-3xl border shadow-lg`}>
-            <div className="flex justify-between items-center mb-6">
-              <h3 className={`font-bold uppercase tracking-tight flex items-center gap-2 ${theme.header}`}>
-                <TrendingUp size={18} className={theme.accent}/> Fangst-trend
-              </h3>
-            </div>
-            <div className="h-[200px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={nightMode ? "#ffffff05" : "#00000005"} vertical={false} />
-                  <XAxis dataKey="name" hide />
-                  <YAxis hide domain={[0, 'auto']} />
-                  <Tooltip 
-                    contentStyle={{ backgroundColor: nightMode ? '#0a0f1a' : '#fff', borderRadius: '12px', border: 'none' }}
-                  />
-                  <Area type="monotone" dataKey="tonn" stroke={nightMode ? "#22d3ee" : "#2563eb"} fillOpacity={0.2} fill={nightMode ? "#22d3ee" : "#2563eb"} strokeWidth={3} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Quick Stats */}
-          <div className={`${theme.panel} p-6 rounded-3xl border flex flex-col justify-center shadow-lg relative overflow-hidden`}>
-             <div className="relative z-10">
-                <p className="text-xs font-bold uppercase opacity-50">Total Fangst (EH 666)</p>
-                <p className={`text-6xl font-black italic tracking-tighter ${theme.header}`}>
-                  {logs.reduce((a, b) => a + b.fangstTonn, 0).toFixed(1)}<span className="text-xl ml-2">T</span>
-                </p>
-                <p className={`mt-2 font-bold ${theme.accent}`}>+12.4% vs Siste uke</p>
-             </div>
-             <Activity className="absolute right-[-20px] bottom-[-20px] w-48 h-48 opacity-5 text-cyan-500" />
-          </div>
-        </div>
-
-        {/* LOG TABLE */}
-        <div className={`${theme.panel} rounded-3xl border overflow-hidden shadow-2xl`}>
-          <div className="p-6 border-b border-inherit flex justify-between items-center">
-            <h2 className={`font-bold uppercase tracking-widest text-sm ${theme.header}`}>Operasjonslogg</h2>
-            <button className={`${theme.btn} px-6 py-2 rounded-xl text-xs font-bold transition-all shadow-lg`}>
-              + Registrer Haul
-            </button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="text-[10px] uppercase tracking-[0.2em] opacity-50">
-                  <th className="p-6">Tid i Sjø</th>
-                  <th className="p-6">Fangst</th>
-                  <th className="p-6">Dybde</th>
-                  <th className="p-6">Fart</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-inherit">
-                {logs.map((l) => (
-                  <tr key={l.id} className="hover:bg-cyan-500/5 transition-colors">
-                    <td className={`p-6 font-mono text-lg ${theme.header}`}>{l.tid}</td>
-                    <td className="p-6">
-                      <span className={`text-2xl font-black ${theme.accent}`}>{l.fangstTonn}t</span>
-                      <span className="text-[10px] uppercase font-bold ml-2 opacity-50">{l.art}</span>
-                    </td>
-                    <td className="p-6 opacity-80">{l.dybde}</td>
-                    <td className="p-6 opacity-80">{l.fart}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
